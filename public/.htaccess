@@ -1,0 +1,131 @@
+<IfModule mod_rewrite.c>
+    <IfModule mod_negotiation.c>
+        Options -MultiViews -Indexes
+    </IfModule>
+
+    RewriteEngine On
+
+    # ============================================
+    # SECURITY PROTECTIONS (Ringan - tidak memblokir URL normal)
+    # ============================================
+
+    # Proteksi dari serangan yang jelas berbahaya
+    # CATATAN: Tidak memblokir kata umum seperti 'request', 'select' agar form desa berfungsi
+    RewriteCond %{QUERY_STRING} (\.\\./) [NC,OR]
+    RewriteCond %{QUERY_STRING} (\<|%3C).*script.*(\>|%3E) [NC,OR]
+    RewriteCond %{QUERY_STRING} (\<|%3C).*iframe.*(\>|%3E) [NC,OR]
+    RewriteCond %{QUERY_STRING} base64_encode.*\(.*\) [NC,OR]
+    RewriteCond %{QUERY_STRING} GLOBALS(=|\[|\%[0-9A-Z]{0,2}) [NC]
+    RewriteRule ^(.*)$ - [F,L]
+
+    # Blokir akses ke file sensitif
+    <FilesMatch "(^#.*#|\.(bak|conf|dist|fla|in[ci]|log|psd|sh|sql|sw[op])|~)$">
+        Require all denied
+    </FilesMatch>
+
+    # Proteksi file .env
+    <FilesMatch "^\.env">
+        Require all denied
+    </FilesMatch>
+
+    # Proteksi akses ke direktori tertentu
+    RedirectMatch 403 /\.git
+    RedirectMatch 403 /\.env
+    RedirectMatch 403 /composer\.(json|lock)
+    RedirectMatch 403 /package(-lock)?\.json
+    RedirectMatch 403 /\.htaccess
+
+    # Nonaktifkan directory browsing
+    Options -Indexes
+
+    # Nonaktifkan execution PHP di folder upload (jika ada)
+    <FilesMatch "\.php$">
+        <If "%{REQUEST_URI} =~ m#^/(storage|uploads|images)/#">
+            Require all denied
+        </If>
+    </FilesMatch>
+
+    # ============================================
+    # END SECURITY PROTECTIONS
+    # ============================================
+
+    # Handle Authorization Header
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Handle X-XSRF-Token Header
+    RewriteCond %{HTTP:x-xsrf-token} .
+    RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
+
+    # Redirect Trailing Slashes If Not A Folder...
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} (.+)/$
+    RewriteRule ^ %1 [L,R=301]
+
+    # Send Requests To Front Controller...
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [L]
+</IfModule>
+
+# ============================================
+# PERFORMANCE: BROWSER CACHING (1 MINGGU)
+# ============================================
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresDefault "access plus 1 week"
+    
+    # Images - cache 1 minggu (aman untuk update)
+    ExpiresByType image/jpeg "access plus 1 week"
+    ExpiresByType image/png "access plus 1 week"
+    ExpiresByType image/gif "access plus 1 week"
+    ExpiresByType image/webp "access plus 1 week"
+    ExpiresByType image/svg+xml "access plus 1 week"
+    ExpiresByType image/x-icon "access plus 1 month"
+    
+    # CSS & JavaScript - cache 1 minggu
+    ExpiresByType text/css "access plus 1 week"
+    ExpiresByType application/javascript "access plus 1 week"
+    
+    # Fonts - cache 1 bulan
+    ExpiresByType font/woff "access plus 1 month"
+    ExpiresByType font/woff2 "access plus 1 month"
+    
+    # HTML - selalu fresh
+    ExpiresByType text/html "access plus 0 seconds"
+</IfModule>
+
+# ============================================
+# PERFORMANCE: GZIP COMPRESSION
+# ============================================
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/xml
+    AddOutputFilterByType DEFLATE text/css text/javascript
+    AddOutputFilterByType DEFLATE application/javascript application/json
+    AddOutputFilterByType DEFLATE image/svg+xml
+</IfModule>
+
+# ============================================
+# ADDITIONAL SECURITY HEADERS
+# ============================================
+
+# Prevent MIME sniffing
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set X-XSS-Protection "1; mode=block"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header unset X-Powered-By
+    Header unset Server
+</IfModule>
+
+# Disable server signature
+ServerSignature Off
+
+# Proteksi dari Hotlinking
+<IfModule mod_rewrite.c>
+    RewriteCond %{HTTP_REFERER} !^$
+    RewriteCond %{HTTP_REFERER} !^https?://(www\.)?desalekopancingmaros\.com [NC]
+    RewriteRule \.(jpg|jpeg|png|gif|bmp|svg|webp|ico)$ - [F,NC,L]
+</IfModule>
+

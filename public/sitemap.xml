@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9
+        http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">
+
+    <!-- Halaman Utama -->
+    <url>
+        <loc>https://desalekopancingmaros.com</loc>
+        <lastmod>2026-01-07</lastmod>
+        <changefreq>daily</changefreq>
+        <priority>1.0</priority>
+    </url>
+
+    <!-- Halaman Berita -->
+    <url>
+        <loc>https://desalekopancingmaros.com/berita</loc>
+        <lastmod>2026-01-07</lastmod>
+        <changefreq>daily</changefreq>
+        <priority>0.9</priority>
+    </url>
+
+    <!-- Halaman Galeri -->
+    <url>
+        <loc>https://desalekopancingmaros.com/galeri</loc>
+        <lastmod>2026-01-07</lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>0.8</priority>
+    </url>
+
+    <!-- Halaman Struktur Organisasi -->
+    <url>
+        <loc>https://desalekopancingmaros.com/struktur-organisasi</loc>
+        <lastmod>2026-01-07</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+
+    <!-- Halaman Informasi Hukum Utama -->
+    <url>
+        <loc>https://desalekopancingmaros.com/informasi-hukum</loc>
+        <lastmod>2026-01-07</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+
+    <!-- Sub-Halaman Informasi Hukum - Peraturan Desa -->
+    <url>
+        <loc>https://desalekopancingmaros.com/informasi-hukum/peraturan-desa</loc>
+        <lastmod>2026-01-07</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+
+    <!-- Sub-Halaman Informasi Hukum - Keputusan Kepala Desa -->
+    <url>
+        <loc>https://desalekopancingmaros.com/informasi-hukum/keputusan-kades</loc>
+        <lastmod>2026-01-07</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+
+    <!-- Sub-Halaman Informasi Hukum - Dokumen Resmi -->
+    <url>
+        <loc>https://desalekopancingmaros.com/informasi-hukum/dokumen-resmi</loc>
+        <lastmod>2026-01-07</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+
+    <!-- Halaman KKN-T Inovasi Desa 115 -->
+    <url>
+        <loc>https://desalekopancingmaros.com/kkn-inovasi</loc>
+        <lastmod>2026-01-07</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+
+    <!-- Halaman Kontak -->
+    <url>
+        <loc>https://desalekopancingmaros.com/kontak</loc>
+        <lastmod>2026-01-07</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+
+    <!-- Detail Berita (Contoh - Update sesuai berita yang ada) -->
+    <url>
+        <loc>https://desalekopancingmaros.com/berita/1</loc>
+        <lastmod>2026-01-07</lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>0.7</priority>
+    </url>
+
+    <url>
+        <loc>https://desalekopancingmaros.com/berita/2</loc>
+        <lastmod>2026-01-07</lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>0.7</priority>
+    </url>
+
+    <url>
+        <loc>https://desalekopancingmaros.com/berita/3</loc>
+        <lastmod>2026-01-07</lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>0.7</priority>
+    </url>
+
+</urlset>
