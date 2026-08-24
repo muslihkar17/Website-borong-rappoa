@@ -13,14 +13,15 @@ class AdminSeeder extends Seeder
      */
     public function run(): void
     {
-        // Hapus semua data admin lama dari database
-        Admin::truncate();
-
-        // Buat akun admin baru
-        Admin::create([
+        Admin::updateOrCreate(['email' => 'admin@borongrappoa.id'], [
             'name' => 'Administrator Borong Rappoa',
-            'email' => 'admin@borongrappoa.id',
             'password' => Hash::make('AdminBorongRappoa2026!'),
+            'login_attempts' => 0,
+        ]);
+
+        Admin::updateOrCreate(['email' => 'admin1@gmail.com'], [
+            'name' => 'Admin Utama',
+            'password' => Hash::make('KUCING13#@'),
             'login_attempts' => 0,
         ]);
     }

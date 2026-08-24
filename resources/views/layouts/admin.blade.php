@@ -116,13 +116,9 @@
     <aside class="sidebar" id="sidebar">
         <!-- Brand -->
         <div class="p-6 border-b border-gray-700 flex items-center mb-2">
-            @if(file_exists(public_path('images/logo.png')))
-                <img src="{{ asset('images/logo.png') }}" alt="Logo" class="w-10 h-10 mr-3">
-            @else
-                <div class="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center mr-3">
-                    <i class="fas fa-landmark text-white"></i>
-                </div>
-            @endif
+            <img src="{{ asset('images/kkn/tim-kkn.jpg') }}" 
+                    alt="Tim KKN-T Gelombang 116 UNHAS Kelurahan Borong Rappoa - Donggia"
+                    class="w-full h-auto max-h-[650px] object-cover object-center">
             <div>
                 <h2 class="font-bold text-lg leading-tight">Admin Panel</h2>
                 <p class="text-xs text-gray-400">Kelurahan Borong Rappoa</p>

@@ -61,7 +61,7 @@ class AdminController extends Controller
 
         // Check if account is locked
         if ($admin->isLocked()) {
-            $minutesLeft = now()->diffInMinutes($admin->locked_until);
+            $minutesLeft = $admin->last_attempt_at ? now()->diffInMinutes($admin->last_attempt_at) : 0;
             throw ValidationException::withMessages([
                 'email' => "Akun Anda terkunci. Silakan coba lagi dalam {$minutesLeft} menit.",
             ]);
@@ -308,81 +308,69 @@ class AdminController extends Controller
     private function compressAndResizeImage($sourcePath, $destPath, $maxWidth = 1200, $quality = 85)
     {
         try {
-            // Dapatkan info gambar asli
-            $imageInfo = @getimagesize($sourcePath);
-            if ($imageInfo === false) {
+            @ini_set('memory_limit', '256M');
+            
+            if (!file_exists($sourcePath)) {
                 return false;
             }
-            
-            $width = $imageInfo[0];
-            $height = $imageInfo[1];
-            $mime = $imageInfo['mime'];
-            
-            // Buat image resource dari file sumber
-            switch ($mime) {
-                case 'image/jpeg':
-                case 'image/jpg':
-                    $sourceImage = @imagecreatefromjpeg($sourcePath);
-                    break;
-                case 'image/png':
-                    $sourceImage = @imagecreatefrompng($sourcePath);
-                    break;
-                case 'image/gif':
-                    $sourceImage = @imagecreatefromgif($sourcePath);
-                    break;
-                case 'image/webp':
-                    $sourceImage = @imagecreatefromwebp($sourcePath);
-                    break;
-                default:
-                    return false;
+
+            // Gunakan file_get_contents & imagecreatefromstring yang aman untuk semua format PNG, JPG, WEBP, GIF
+            $imageData = @file_get_contents($sourcePath);
+            if (!$imageData) {
+                return false;
             }
-            
+
+            $sourceImage = @imagecreatefromstring($imageData);
             if (!$sourceImage) {
                 return false;
             }
-            
+
+            $width = @imagesx($sourceImage);
+            $height = @imagesy($sourceImage);
+
+            if ($width <= 0 || $height <= 0) {
+                @imagedestroy($sourceImage);
+                return false;
+            }
+
             // Hitung dimensi baru (pertahankan aspect ratio)
             $newWidth = $width;
             $newHeight = $height;
-            
+
             if ($width > $maxWidth) {
                 $ratio = $maxWidth / $width;
                 $newWidth = $maxWidth;
                 $newHeight = (int)($height * $ratio);
             }
-            
+
             // Buat canvas baru dengan ukuran yang di-resize
-            $newImage = imagecreatetruecolor($newWidth, $newHeight);
-            
-            // Preserve transparency for PNG
-            if ($mime === 'image/png') {
-                imagealphablending($newImage, false);
-                imagesavealpha($newImage, true);
-                $transparent = imagecolorallocatealpha($newImage, 255, 255, 255, 127);
-                imagefill($newImage, 0, 0, $transparent);
-            } else {
-                // Fill with white background for JPEG
-                $white = imagecolorallocate($newImage, 255, 255, 255);
-                imagefill($newImage, 0, 0, $white);
+            $newImage = @imagecreatetruecolor($newWidth, $newHeight);
+            if (!$newImage) {
+                @imagedestroy($sourceImage);
+                return false;
             }
-            
+
+            // Fill with white background for JPEG
+            $white = imagecolorallocate($newImage, 255, 255, 255);
+            imagefill($newImage, 0, 0, $white);
+
             // Resize dengan kualitas tinggi
-            imagecopyresampled(
+            @imagecopyresampled(
                 $newImage, $sourceImage,
                 0, 0, 0, 0,
                 $newWidth, $newHeight, $width, $height
             );
-            
+
             // Simpan sebagai JPEG dengan kompresi
-            $result = imagejpeg($newImage, $destPath, $quality);
-            
+            $result = @imagejpeg($newImage, $destPath, $quality);
+
             // Bersihkan memory
-            imagedestroy($sourceImage);
-            imagedestroy($newImage);
-            
+            @imagedestroy($sourceImage);
+            @imagedestroy($newImage);
+
             return $result;
-            
-        } catch (\Exception $e) {
+
+        } catch (\Throwable $e) {
             return false;
         }
     }
@@ -422,52 +410,58 @@ class AdminController extends Controller
     public function storeBerita(Request $request)
     {
         $request->validate([
-            'judul' => 'required|string|max:255|regex:/^[a-zA-Z0-9\s\-\_\.,!?\(\)]+$/u',
+            'judul' => 'required|string|max:255',
             'kategori' => 'required|string|max:100',
             'tanggal_kegiatan' => 'nullable|date',
-            'ringkasan' => 'required|string|max:500',
-            'konten' => 'required|string|max:50000',
-            'gambar' => 'nullable|image|mimes:jpeg,jpg,png,gif,webp|max:5120|dimensions:min_width=200,min_height=200,max_width=4096,max_height=4096',
+            'ringkasan' => 'required|string|max:1000',
+            'konten' => 'required|string|max:100000',
+            'gambar' => 'nullable|image|mimes:jpeg,jpg,png,gif,webp|max:10240',
         ], [
-            'judul.regex' => 'Judul hanya boleh mengandung huruf, angka, dan karakter standar.',
+            'judul.required' => 'Judul berita wajib diisi.',
             'kategori.required' => 'Kategori wajib diisi.',
             'tanggal_kegiatan.date' => 'Format tanggal tidak valid.',
-            'gambar.dimensions' => 'Dimensi gambar harus antara 200x200 hingga 4096x4096 pixel.',
-            'gambar.max' => 'Ukuran gambar maksimal 5MB.',
+            'ringkasan.required' => 'Ringkasan berita wajib diisi.',
+            'konten.required' => 'Konten berita wajib diisi.',
+            'gambar.image' => 'File yang diunggah harus berupa gambar.',
+            'gambar.mimes' => 'Format gambar yang diperbolehkan: JPEG, JPG, PNG, GIF, WEBP.',
+            'gambar.max' => 'Ukuran gambar maksimal 10MB.',
         ]);
 
         $gambarPath = null;
         if ($request->hasFile('gambar')) {
             $gambar = $request->file('gambar');
             
-            // Validasi tambahan - cek apakah file benar-benar gambar
-            $imageInfo = @getimagesize($gambar->getPathname());
-            if ($imageInfo === false) {
-                return back()->withErrors(['gambar' => 'File yang diupload bukan gambar yang valid.'])->withInput();
-            }
-            
-            // Sanitize filename untuk mencegah directory traversal
             $originalName = $gambar->getClientOriginalName();
-            $sanitizedName = preg_replace('/[^a-zA-Z0-9._-]/', '', basename($originalName));
-            $gambarName = time() . '_' . substr($sanitizedName, 0, 100);
-            
-            // Force extension to jpg for compressed output
-            $gambarName = pathinfo($gambarName, PATHINFO_FILENAME) . '.jpg';
-            
-            // Pastikan direktori exists
-            $uploadPath = public_path('storage/berita');
-            if (!is_dir($uploadPath)) {
-                mkdir($uploadPath, 0755, true);
+            $ext = strtolower($gambar->getClientOriginalExtension() ?: 'jpg');
+            if (!in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp'])) {
+                $ext = 'jpg';
             }
+
+            $sanitizedName = preg_replace('/[^a-zA-Z0-9._-]/', '', basename($originalName));
+            $cleanBaseName = substr(pathinfo($sanitizedName, PATHINFO_FILENAME), 0, 80);
+            $gambarName = time() . '_' . $cleanBaseName . '.' . $ext;
+            $targetJpgName = time() . '_' . $cleanBaseName . '.jpg';
+
+            $uploadPath1 = public_path('storage/berita');
+            $uploadPath2 = storage_path('app/public/berita');
+            if (!is_dir($uploadPath1)) { @mkdir($uploadPath1, 0755, true); }
+            if (!is_dir($uploadPath2)) { @mkdir($uploadPath2, 0755, true); }
+
+            // Coba kompresi dengan GD (imagecreatefromstring)
+            $compressed1 = $this->compressAndResizeImage($gambar->getPathname(), $uploadPath1 . '/' . $targetJpgName, 1200, 85);
+            $compressed2 = $this->compressAndResizeImage($gambar->getPathname(), $uploadPath2 . '/' . $targetJpgName, 1200, 85);
             
-            // Compress dan resize gambar untuk optimasi Open Graph
-            $gambarPath = $this->compressAndResizeImage($gambar->getPathname(), $uploadPath . '/' . $gambarName, 1200, 85);
-            if ($gambarPath) {
-                $gambarPath = $gambarName;
+            if ($compressed1 && file_exists($uploadPath1 . '/' . $targetJpgName)) {
+                $gambarPath = $targetJpgName;
             } else {
-                // Fallback: simpan tanpa compress jika gagal
-                $gambar->move($uploadPath, $gambarName);
-                $gambarPath = $gambarName;
+                // Fallback otomatis jika GD error/gagal: simpan file asli langsung ke disk
+                try {
+                    $gambar->move($uploadPath1, $gambarName);
+                    @copy($uploadPath1 . '/' . $gambarName, $uploadPath2 . '/' . $gambarName);
+                    $gambarPath = $gambarName;
+                } catch (\Throwable $e) {
+                    $gambarPath = null;
+                }
             }
         }
 
@@ -514,60 +508,63 @@ class AdminController extends Controller
     public function updateBerita(Request $request, $id)
     {
         $request->validate([
-            'judul' => 'required|string|max:255|regex:/^[a-zA-Z0-9\s\-\_\.,!?\(\)]+$/u',
+            'judul' => 'required|string|max:255',
             'kategori' => 'required|string|max:100',
             'tanggal_kegiatan' => 'nullable|date',
-            'ringkasan' => 'required|string|max:500',
-            'konten' => 'required|string|max:50000',
-            'gambar' => 'nullable|image|mimes:jpeg,jpg,png,gif,webp|max:5120|dimensions:min_width=200,min_height=200,max_width=4096,max_height=4096',
+            'ringkasan' => 'required|string|max:1000',
+            'konten' => 'required|string|max:100000',
+            'gambar' => 'nullable|image|mimes:jpeg,jpg,png,gif,webp|max:10240',
         ], [
-            'judul.regex' => 'Judul hanya boleh mengandung huruf, angka, dan karakter standar.',
+            'judul.required' => 'Judul berita wajib diisi.',
             'kategori.required' => 'Kategori wajib diisi.',
             'tanggal_kegiatan.date' => 'Format tanggal tidak valid.',
-            'gambar.dimensions' => 'Dimensi gambar harus antara 200x200 hingga 4096x4096 pixel.',
-            'gambar.max' => 'Ukuran gambar maksimal 5MB.',
+            'ringkasan.required' => 'Ringkasan berita wajib diisi.',
+            'konten.required' => 'Konten berita wajib diisi.',
+            'gambar.image' => 'File yang diunggah harus berupa gambar.',
+            'gambar.mimes' => 'Format gambar yang diperbolehkan: JPEG, JPG, PNG, GIF, WEBP.',
+            'gambar.max' => 'Ukuran gambar maksimal 10MB.',
         ]);
 
         $berita = Berita::findOrFail($id);
         
         $gambarPath = $berita->gambar;
         if ($request->hasFile('gambar')) {
-            // Validasi tambahan - cek apakah file benar-benar gambar
             $gambar = $request->file('gambar');
-            $imageInfo = @getimagesize($gambar->getPathname());
-            if ($imageInfo === false) {
-                return back()->withErrors(['gambar' => 'File yang diupload bukan gambar yang valid.'])->withInput();
-            }
             
             // Hapus gambar lama jika ada
             if ($berita->gambar && file_exists(public_path('storage/berita/' . $berita->gambar))) {
                 @unlink(public_path('storage/berita/' . $berita->gambar));
             }
             
-            // Sanitize filename
             $originalName = $gambar->getClientOriginalName();
-            $sanitizedName = preg_replace('/[^a-zA-Z0-9._-]/', '', basename($originalName));
-            $gambarName = time() . '_' . substr($sanitizedName, 0, 100);
-            
-            // Force extension to jpg for compressed output
-            $gambarName = pathinfo($gambarName, PATHINFO_FILENAME) . '.jpg';
-            
-            // Pastikan direktori exists
-            $uploadPath = public_path('storage/berita');
-            if (!is_dir($uploadPath)) {
-                mkdir($uploadPath, 0755, true);
+            $ext = strtolower($gambar->getClientOriginalExtension() ?: 'jpg');
+            if (!in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp'])) {
+                $ext = 'jpg';
             }
+
+            $sanitizedName = preg_replace('/[^a-zA-Z0-9._-]/', '', basename($originalName));
+            $cleanBaseName = substr(pathinfo($sanitizedName, PATHINFO_FILENAME), 0, 80);
+            $gambarName = time() . '_' . $cleanBaseName . '.' . $ext;
+            $targetJpgName = time() . '_' . $cleanBaseName . '.jpg';
+
+            $uploadPath1 = public_path('storage/berita');
+            $uploadPath2 = storage_path('app/public/berita');
+            if (!is_dir($uploadPath1)) { @mkdir($uploadPath1, 0755, true); }
+            if (!is_dir($uploadPath2)) { @mkdir($uploadPath2, 0755, true); }
+
+            // Coba kompresi dengan GD (imagecreatefromstring)
+            $compressed1 = $this->compressAndResizeImage($gambar->getPathname(), $uploadPath1 . '/' . $targetJpgName, 1200, 85);
+            $compressed2 = $this->compressAndResizeImage($gambar->getPathname(), $uploadPath2 . '/' . $targetJpgName, 1200, 85);
             
-            // Compress dan resize gambar untuk optimasi Open Graph
-            $compressed = $this->compressAndResizeImage($gambar->getPathname(), $uploadPath . '/' . $gambarName, 1200, 85);
-            if ($compressed) {
-                $gambarPath = $gambarName;
+            if ($compressed1 && file_exists($uploadPath1 . '/' . $targetJpgName)) {
+                $gambarPath = $targetJpgName;
             } else {
-                // Fallback: simpan tanpa compress jika gagal
+                // Fallback otomatis jika GD error/gagal: simpan file asli langsung ke disk
                 try {
-                    $gambar->move($uploadPath, $gambarName);
+                    $gambar->move($uploadPath1, $gambarName);
+                    @copy($uploadPath1 . '/' . $gambarName, $uploadPath2 . '/' . $gambarName);
                     $gambarPath = $gambarName;
-                } catch (\Exception $e) {
+                } catch (\Throwable $e) {
                     $gambarPath = $berita->gambar;
                 }
             }

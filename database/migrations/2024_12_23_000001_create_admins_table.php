@@ -19,6 +19,7 @@ return new class extends Migration
             $table->timestamp('last_login_at')->nullable();
             $table->string('last_login_ip')->nullable();
             $table->integer('login_attempts')->default(0);
+            $table->timestamp('last_attempt_at')->nullable();
             $table->timestamp('locked_until')->nullable();
             $table->rememberToken();
             $table->timestamps();

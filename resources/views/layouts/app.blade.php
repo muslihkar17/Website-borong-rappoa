@@ -9,13 +9,9 @@
             <div class="flex justify-between items-center py-3 sm:py-4">
                 <!-- Brand Logo & Name (Clickable to Beranda) -->
                 <a href="{{ route('beranda') }}" class="flex items-center space-x-3 group cursor-pointer">
-                    @if(file_exists(public_path('images/logo.png')))
-                    <img src="{{ asset('images/logo.png') }}" alt="Logo Kelurahan Borong Rappoa" class="w-12 h-12 sm:w-14 sm:h-14 object-contain group-hover:scale-105 transition-transform duration-300 drop-shadow-md">
-                    @else
-                    <div class="w-11 h-11 sm:w-13 sm:h-13 bg-white/10 backdrop-blur rounded-full flex items-center justify-center text-white font-bold text-lg shadow-lg group-hover:scale-105 transition-transform duration-300">
-                        <i class="fas fa-landmark"></i>
-                    </div>
-                    @endif
+                  <img src="{{ asset('images/logo.png') }}" 
+                        alt="Logo Kelurahan Borong Rappoa"
+                        class="w-12 h-12 sm:w-14 sm:h-14 object-contain">
                     <div>
                         <h1 class="font-bold text-base sm:text-lg text-white leading-tight group-hover:text-yellow-300 transition-colors">Kelurahan Borong Rappoa</h1>
                         <p class="text-xs text-white/80">Kec. Kindang, Kab. Bulukumba</p>

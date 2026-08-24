@@ -190,8 +190,8 @@ function previewImage(event) {
 }
 </script>
 
-<!-- TinyMCE -->
-<script src="https://cdn.tiny.cloud/1/q6lydwljv7rufsfk63h2hc2qipn8cjoiy3mbr16xdl3dwpmd/tinymce/8/tinymce.min.js" referrerpolicy="origin" crossorigin="anonymous"></script>
+<!-- TinyMCE (Free Open Source CDN) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tinymce/7.6.0/tinymce.min.js" referrerpolicy="origin"></script>
 
 <script>
   tinymce.init({

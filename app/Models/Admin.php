@@ -19,10 +19,8 @@ class Admin extends Authenticatable
         'name',
         'email',
         'password',
-        'last_login_at',
-        'last_login_ip',
         'login_attempts',
-        'locked_until',
+        'last_attempt_at',
     ];
 
     /**
@@ -43,8 +41,7 @@ class Admin extends Authenticatable
     protected function casts(): array
     {
         return [
-            'last_login_at' => 'datetime',
-            'locked_until' => 'datetime',
+            'last_attempt_at' => 'datetime',
         ];
     }
 
@@ -53,18 +50,16 @@ class Admin extends Authenticatable
      */
     public function isLocked(): bool
     {
-        if ($this->locked_until && $this->locked_until->isFuture()) {
+        if ($this->last_attempt_at && $this->last_attempt_at->isFuture()) {
             return true;
         }
-        
-        // Reset lock if expired
-        if ($this->locked_until && $this->locked_until->isPast()) {
-            $this->update([
-                'locked_until' => null,
-                'login_attempts' => 0,
-            ]);
+
+        if ($this->last_attempt_at && $this->last_attempt_at->isPast()) {
+            $this->last_attempt_at = null;
+            $this->login_attempts = 0;
+            $this->save();
         }
-        
+
         return false;
     }
 
@@ -74,12 +69,11 @@ class Admin extends Authenticatable
     public function incrementLoginAttempts(): void
     {
         $this->increment('login_attempts');
-        
+
         // Lock account after 5 failed attempts for 30 minutes
         if ($this->login_attempts >= 5) {
-            $this->update([
-                'locked_until' => now()->addMinutes(30),
-            ]);
+            $this->last_attempt_at = now()->addMinutes(30);
+            $this->save();
         }
     }
 
@@ -88,11 +82,8 @@ class Admin extends Authenticatable
      */
     public function resetLoginAttempts(): void
     {
-        $this->update([
-            'login_attempts' => 0,
-            'locked_until' => null,
-            'last_login_at' => now(),
-            'last_login_ip' => request()->ip(),
-        ]);
+        $this->login_attempts = 0;
+        $this->last_attempt_at = null;
+        $this->save();
     }
 }
